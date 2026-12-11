@@ -87,11 +87,11 @@ config A320_DOMINANT_DENOMINATOR
     default 2
 
 config A320_MOUSE_BASE_SPEED_PERCENT
-    int "Mouse base speed (Percentage, 50 = 0.5)"
-    default 150
+    int "Mouse base speed (Percentage, 75 = 0.75)"
+    default 75
 
 config A320_MOUSE_SENS_BASE_PERCENT
-    int "Mouse sensitivity base (Percentage, 40 = 0.3)"
+    int "Mouse sensitivity base (Percentage, 40 = 0.4)"
     default 40
 
 config A320_MOUSE_SENS_STEP_PERCENT
