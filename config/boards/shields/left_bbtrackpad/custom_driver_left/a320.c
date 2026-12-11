@@ -150,6 +150,8 @@ struct a320_data {
     int16_t scroll_residue_y;
     int16_t arrow_residue_x;
     int16_t arrow_residue_y;
+    float move_residue_x;
+    float move_residue_y;
 };
 
 /* ========= I2C 读取（加锁版） ========= */
@@ -267,6 +269,8 @@ static void a320_work_cb(struct k_work *work) {
         data->scroll_residue_y = 0;
         data->arrow_residue_x = 0;
         data->arrow_residue_y = 0;
+        data->move_residue_x = 0;
+        data->move_residue_y = 0;
 
         last_scroll_key_pressed = scroll_key_pressed;
         last_arrow_key_pressed = arrow_key_pressed;
@@ -370,15 +374,21 @@ static void a320_work_cb(struct k_work *work) {
     } else if (!capslock) {
 
         uint8_t a320_led_brt = indicator_tp_get_last_valid_brightness();
-        float a320_factor = 0.4f + 0.01f * a320_led_brt;
+        float a320_factor = MOUSE_SENS_BASE + MOUSE_SENS_STEP * a320_led_brt;
 
         float slow_mult = slow_key_pressed ? SLOW_KEY_MULTIPLIER : 1.0f;
 
-        float fx = dx * 3 / 4 * a320_factor * slow_mult;
-        float fy = dy * 3 / 4 * a320_factor * slow_mult;
+        float fx = dx * MOUSE_BASE_SPEED * a320_factor * slow_mult + data->move_residue_x;
+        float fy = dy * MOUSE_BASE_SPEED * a320_factor * slow_mult + data->move_residue_y;
 
-        input_report_rel(dev, INPUT_REL_X, (int)fx, false, K_NO_WAIT);
-        input_report_rel(dev, INPUT_REL_Y, (int)fy, true, K_NO_WAIT);
+        // ★ 保留不足 1 像素的小数部分，慢速细微移动才不会被吃掉
+        int out_x = (int)fx;
+        int out_y = (int)fy;
+        data->move_residue_x = fx - out_x;
+        data->move_residue_y = fy - out_y;
+
+        input_report_rel(dev, INPUT_REL_X, out_x, false, K_NO_WAIT);
+        input_report_rel(dev, INPUT_REL_Y, out_y, true, K_NO_WAIT);
     } else {
         touched = false;
     }
